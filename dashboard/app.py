@@ -1,6 +1,8 @@
 
 import sys
 from pathlib import Path
+import threading
+import time
 
 import cv2
 import streamlit as st
@@ -16,6 +18,7 @@ from src.eye_tracking import EyeTracker
 from src.ear_calculation import EARCalculator
 from src.drowsiness_detection import DrowsinessDetector
 from src.yawn_detection import YawnDetector
+from src.head_pose import HeadPoseEstimator
 
 RESULTS_FILE = ROOT / "outputs/evaluation/performance_results_detailed.json"
 
@@ -52,6 +55,28 @@ class DriveGuardProcessor(VideoProcessorBase):
         self.blink_count = 0
         self.blink_frequency = 0
 
+        self.head_pose_estimator = HeadPoseEstimator()
+
+        self.pitch = 0.0
+        self.yaw = 0.0
+        self.roll = 0.0
+        self.fps = 0.0
+        self.previous_frame_time = None
+
+        self.metrics_lock = threading.Lock()
+        self.metrics = {
+            "status": "WAITING",
+            "ear": 0.0,
+            "mar": 0.0,
+            "yawn_count": 0,
+            "blink_count": 0,
+            "blink_frequency": 0,
+            "pitch": 0.0,
+            "yaw": 0.0,
+            "roll": 0.0,
+            "fps": 0.0
+        }
+
     def recv(self, frame):
         image = frame.to_ndarray(format="bgr24")
 
@@ -62,6 +87,13 @@ class DriveGuardProcessor(VideoProcessorBase):
             self.status = "NO FACE"
             self.drowsiness_detector.reset()
             self.yawn_detector.reset_tracking()
+
+            self.ear = 0.0
+            self.mar = 0.0
+            self.pitch = 0.0
+            self.yaw = 0.0
+            self.roll = 0.0
+
 
             cv2.putText(
                 image, "NO FACE DETECTED",
@@ -81,6 +113,20 @@ class DriveGuardProcessor(VideoProcessorBase):
             result = self.drowsiness_detector.detect(self.ear)
             self.blink_count = result["blink_count"]
             self.blink_frequency = result["blink_frequency_per_minute"]
+
+            head_pose = self.head_pose_estimator.estimate(
+                landmarks, width, height
+            )
+
+            if head_pose is not None:
+                self.pitch = head_pose["pitch"]
+                self.yaw = head_pose["yaw"]
+                self.roll = head_pose["roll"]
+            else:
+                self.pitch = 0.0
+                self.yaw = 0.0
+                self.roll = 0.0
+
 
             mouth = self.eye_tracker.get_mouth_points(
                 landmarks, width, height
@@ -152,6 +198,33 @@ class DriveGuardProcessor(VideoProcessorBase):
                 0.6, (255, 255, 0), 2
             )
 
+        now = time.monotonic()
+
+        if self.previous_frame_time is not None:
+            elapsed = now - self.previous_frame_time
+            if elapsed > 0:
+                instant_fps = 1.0 / elapsed
+                self.fps = (
+                    instant_fps if self.fps == 0
+                    else 0.9 * self.fps + 0.1 * instant_fps
+                )
+
+        self.previous_frame_time = now
+
+        with self.metrics_lock:
+            self.metrics.update({
+                "status": self.status,
+                "ear": float(self.ear),
+                "mar": float(self.mar),
+                "yawn_count": int(self.yawn_count),
+                "blink_count": int(self.blink_count),
+                "blink_frequency": int(self.blink_frequency),
+                "pitch": float(self.pitch),
+                "yaw": float(self.yaw),
+                "roll": float(self.roll),
+                "fps": float(self.fps)
+            })
+
         return av.VideoFrame.from_ndarray(
             image, format="bgr24"
         )
@@ -182,6 +255,36 @@ else:
 
 st.divider()
 
+st.markdown("### Live Monitoring Metrics")
+
+@st.fragment(run_every="1s")
+def live_metrics():
+    processor = ctx.video_processor
+
+    if not ctx.state.playing or processor is None:
+        st.info("Start camera monitoring to see live metrics.")
+        return
+
+    with processor.metrics_lock:
+        snapshot = processor.metrics.copy()
+
+    row1 = st.columns(5)
+    row1[0].metric("Status", snapshot["status"])
+    row1[1].metric("EAR", f'{snapshot["ear"]:.3f}')
+    row1[2].metric("MAR", f'{snapshot["mar"]:.3f}')
+    row1[3].metric("Total Blinks", snapshot["blink_count"])
+    row1[4].metric("Blinks / Min", snapshot["blink_frequency"])
+
+    row2 = st.columns(5)
+    row2[0].metric("Total Yawns", snapshot["yawn_count"])
+    row2[1].metric("Pitch", f'{snapshot["pitch"]:.1f}°')
+    row2[2].metric("Yaw", f'{snapshot["yaw"]:.1f}°')
+    row2[3].metric("Roll", f'{snapshot["roll"]:.1f}°')
+    row2[4].metric("FPS", f'{snapshot["fps"]:.1f}')
+
+live_metrics()
+
+st.divider()
 st.markdown("### Performance Dashboard")
 
 if RESULTS_FILE.exists():
@@ -211,6 +314,10 @@ st.markdown("""
 - 🥱 Sustained yawning detection
 - ⚠️ Visual drowsiness warnings
 - 📊 Performance benchmarking
+
+- 👁️ Blink-frequency monitoring
+- 🧭 Head-pose estimation (pitch, yaw and roll)
+- 📈 Live monitoring metrics
 """)
 
 st.warning(

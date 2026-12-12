@@ -18,6 +18,12 @@ The project also includes a Streamlit dashboard with an experimental browser-bas
 - Visual warnings and repeating audio alerts.
 - Automatic alert stopping when eyes reopen.
 - Yawn counting and face-tracking recovery.
+
+- Blink-frequency analysis using a rolling 60-second window.
+
+- Head-pose estimation (pitch, yaw and roll).
+
+- Live dashboard metrics: EAR, MAR, blink count, yawn count and processing FPS.
 - Live FPS monitoring.
 - Streamlit monitoring dashboard.
 - Automated unit tests and performance benchmarking.
