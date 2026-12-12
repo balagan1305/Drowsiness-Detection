@@ -1,47 +1,42 @@
-# DRIVEGUARD AI — Real-Time Driver Drowsiness Detection
+# DRIVEGUARD AI 🚗
+### Real-Time Driver Drowsiness Detection Using Computer Vision
 
-A computer vision-based driver drowsiness monitoring prototype using Python, OpenCV and MediaPipe.
+DRIVEGUARD AI is a computer vision-based driver monitoring prototype that detects behavioural signs associated with drowsiness using a webcam.
 
-## Project Overview
+The system analyses facial landmarks, eye closure duration, and mouth movement to identify possible drowsiness and yawning. It provides visual warnings and audio alerts through the desktop application.
 
-DRIVEGUARD AI is a real-time driver drowsiness detection prototype designed to monitor facial behaviour through a webcam.
+The project also includes a Streamlit dashboard with an experimental browser-based live camera interface and performance metrics.
 
-The system tracks facial landmarks, calculates the Eye Aspect Ratio (EAR) to identify prolonged eye closure, and uses the Mouth Aspect Ratio (MAR) to detect sustained mouth opening that may indicate yawning.
+---
 
-When prolonged eye closure is detected, the application displays a visual warning and plays a repeating audio alert. The alert stops when the eyes reopen.
+## Project Highlights
 
-This project explores how computer vision can contribute to driver-awareness monitoring systems.
-
-## Features
-
-- Real-time webcam monitoring.
-- Facial landmark detection using MediaPipe Face Landmarker.
-- Left and right eye landmark tracking.
-- Eye Aspect Ratio (EAR) calculation.
-- Time-based prolonged eye closure detection.
-- Mouth Aspect Ratio (MAR) calculation.
-- Sustained mouth opening and yawn detection.
-- Yawn counting with session persistence during temporary face tracking loss.
-- Visual drowsiness warnings.
-- Repeating audio alerts.
+- Real-time facial landmark detection using MediaPipe.
+- Eye Aspect Ratio (EAR)-based drowsiness detection.
+- Mouth Aspect Ratio (MAR)-based yawn detection.
+- Duration-based detection to avoid triggering on normal blinks.
+- Visual warnings and repeating audio alerts.
 - Automatic alert stopping when eyes reopen.
-- Face tracking recovery.
+- Yawn counting and face-tracking recovery.
 - Live FPS monitoring.
-- Modular Python architecture.
+- Streamlit monitoring dashboard.
+- Automated unit tests and performance benchmarking.
 
-## Technologies Used
+## Technology Stack
 
 | Technology | Purpose |
 |---|---|
-| Python | Core programming language |
-| OpenCV | Webcam access and image processing |
+| Python | Core development |
+| OpenCV | Webcam processing |
 | MediaPipe | Facial landmark detection |
-| NumPy | Numerical processing |
-| SciPy | Euclidean distance calculations |
-| SoundDevice | Audio alert generation |
-| Threading | Background audio alert execution |
+| NumPy | Numerical operations |
+| SciPy | Distance calculations |
+| SoundDevice | Audio alerts |
+| Streamlit | Monitoring dashboard |
+| Streamlit-WebRTC | Browser-based video processing |
+| Pytest | Automated testing |
 
-## Project Structure
+## Project Architecture
 
 ```text
 Drowsiness-Detection/
@@ -53,18 +48,17 @@ Drowsiness-Detection/
 ├── backups/
 │   └── Drowsiness_Detection_legacy.py
 │
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── notebooks/
+├── dashboard/
+│   └── app.py
 │
 ├── outputs/
-│   ├── evaluation/
-│   │   └── manual_test_report.md
-│   └── screenshots/
-│
-├── screenshots/
+│   └── evaluation/
+│       ├── manual_test_report.md
+│       ├── automated_test_report.md
+│       ├── performance_benchmark.py
+│       ├── performance_benchmark_v1.py
+│       ├── performance_results.json
+│       └── performance_results_detailed.json
 │
 ├── src/
 │   ├── main.py
@@ -77,66 +71,89 @@ Drowsiness-Detection/
 │   └── alert_system.py
 │
 ├── tests/
-├── docs/
+│   ├── test_alert_system.py
+│   ├── test_drowsiness_detection.py
+│   ├── test_ear_calculation.py
+│   └── test_yawn_detection.py
+│
 ├── Drowsiness_Detection.py
 ├── requirements.txt
-├── .gitignore
 └── README.md
 ```
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
-git clone https://github.com/balagan1305/driveguard-ai.git
-cd driveguard-ai
+git clone https://github.com/balagan1305/Driveguard-AI.git
+cd Driveguard-AI
 ```
 
-### 2. Create a Virtual Environment
+### 2. Create a virtual environment
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install Dependencies
+### 3. Install dependencies
 
 ```bash
 python -m pip install -r requirements.txt
 ```
 
-### 4. Run the Application
+Ensure the MediaPipe Face Landmarker model is available at:
+
+```text
+assets/models/face_landmarker.task
+```
+
+### 4. Run the desktop application
 
 ```bash
 python -m src.main
 ```
 
-Ensure that your webcam is connected and that the application has camera permission.
+Allow webcam access when prompted. Press **Q** to exit.
 
-### 5. Exit the Application
+### 5. Run the Streamlit dashboard
 
-Press **Q** in the webcam window to close the application.
+```bash
+python -m streamlit run dashboard/app.py
+```
+
+Open the displayed local URL in your browser. Allow camera permission and select **START** to attempt live monitoring.
+
+*Note: The browser-based WebRTC camera connection is experimental and still undergoing verification.*
 
 ## How It Works
 
-### Eye-Based Drowsiness Detection
+### 1. Facial Landmark Detection
 
-1. Captures live video frames through the webcam.
-2. Detects facial landmarks using MediaPipe Face Landmarker.
-3. Extracts six landmark points for each eye.
-4. Calculates EAR using Euclidean distances.
-5. Monitors eye closure using a configurable EAR threshold and elapsed time.
-6. Triggers a visual warning and audio alert when prolonged closure is detected.
-7. Stops the alert when the eyes reopen.
+MediaPipe Face Landmarker identifies facial landmarks from webcam frames. The eye and mouth regions are extracted for analysis.
 
-### Yawn Detection
+### 2. Eye Aspect Ratio (EAR)
 
-1. Extracts eight mouth landmark points.
-2. Calculates Mouth Aspect Ratio (MAR).
-3. Monitors sustained mouth opening.
-4. Identifies possible yawning behaviour.
-5. Increments the yawn counter once per detected sustained opening.
+EAR measures the relationship between vertical and horizontal eye distances.
+
+\[
+EAR = \frac{d_1+d_2}{2d_h}
+\]
+
+A reduction in EAR indicates eye closure. The system monitors how long the eyes remain closed rather than triggering on every normal blink.
+
+### 3. Drowsiness Detection
+
+When the average EAR remains below the configured threshold for the specified duration, the system identifies possible drowsiness.
+
+The desktop application activates a visual warning and repeating audio alert. The alert stops when the eyes reopen.
+
+### 4. Mouth Aspect Ratio (MAR)
+
+MAR measures mouth opening using facial landmark distances.
+
+Sustained mouth opening beyond the configured threshold is classified as a possible yawn. A counter records detected yawns.
 
 ## Detection Configuration
 
@@ -150,56 +167,92 @@ Press **Q** in the webcam window to close the application.
 | Audio duration | 0.2 seconds |
 | Audio volume | 0.2 |
 
-These values are initial prototype settings and may require calibration for different users and environments.
+These are initial prototype settings and may require calibration for different users and environments.
 
 ## Testing and Evaluation
 
-Manual functional testing has been performed on the developer's webcam.
+### Automated Testing
+
+The project includes unit tests for:
+
+- EAR calculation.
+- Drowsiness detection.
+- Yawn detection.
+- Alert system behaviour.
+
+**22 automated unit tests passed** during the recorded test run.
+
+The detailed report is available at:
+
+`outputs/evaluation/automated_test_report.md`
+
+### Manual Functional Testing
 
 Tested functionality includes:
 
-- Webcam initialization and facial landmark detection.
+- Webcam initialization.
+- Facial and eye landmark detection.
 - Normal blinking and prolonged eye closure.
 - Visual warning and audio alert activation.
 - Alert stopping after eye reopening.
-- Mouth tracking and yawn counting.
+- Yawn detection and counting.
 - Recovery after temporary face tracking loss.
 - Moderate head movement and partial mouth occlusion.
 - Live FPS display.
 
-The manual test report is available at:
+See `outputs/evaluation/manual_test_report.md`.
 
-`outputs/evaluation/manual_test_report.md`
+### Performance Benchmark
 
-Formal accuracy, precision, recall, F1-score and multi-participant evaluation are pending.
+A 60-second benchmark was conducted to measure the detection pipeline.
+
+| Metric | Result |
+|---|---:|
+| Test duration | 60.01 seconds |
+| Total frames | 1,800 |
+| Face detection rate | 96.83% |
+| Average FPS | 29.99 |
+| Average detection pipeline latency | 11.32 ms |
+| Average total frame cycle latency | 33.34 ms |
+| P95 total frame cycle latency | 34.81 ms |
+
+**Interpretation:** These results describe one benchmark run on the development setup. Face detection rate is not equivalent to drowsiness classification accuracy. The benchmark does not establish real-world safety or reliability.
+
+Detailed results are available in:
+
+- `outputs/evaluation/performance_results.json`
+- `outputs/evaluation/performance_results_detailed.json`
 
 ## Limitations
 
-- Performance depends on webcam quality, lighting and face visibility.
-- Glasses and facial occlusion may affect landmark tracking.
-- Sustained mouth opening can also occur during speech.
+- Performance depends on webcam quality and lighting conditions.
+- Glasses, facial occlusion, and head movement may affect landmark detection.
+- Speech can sometimes resemble sustained mouth opening.
 - Detection thresholds may require individual calibration.
-- Manual testing does not establish real-world reliability.
-- The current prototype does not control vehicle steering, braking or other vehicle functions.
+- Multi-participant and extensive real-world testing remain pending.
+- Browser-based camera integration is still being verified.
+- The prototype does not control vehicle steering, braking, or other functions.
 
 ## Future Enhancements
 
-- More extensive testing across different participants and lighting conditions.
-- Quantitative performance evaluation.
+- Extensive testing across participants and lighting conditions.
+- Quantitative detection evaluation.
 - Head-pose estimation.
-- Blink frequency and behavioural analysis.
-- Improved detection using machine learning.
-- More robust alert and monitoring interface.
+- Blink-frequency analysis.
+- Machine learning-based detection enhancement.
+- Improved real-time monitoring interface.
 
 ## Safety Disclaimer
 
-DRIVEGUARD AI is an educational computer vision prototype. It is not a certified automotive driver-monitoring system, medical device or vehicle-control system.
+DRIVEGUARD AI is an educational computer vision research prototype. It is not a certified automotive driver-monitoring system, medical device, or vehicle-control system.
 
-It must not be relied upon to prevent accidents, guarantee driver wakefulness or replace safe driving practices.
+It cannot guarantee driver wakefulness or prevent accidents. It must never replace safe driving practices or certified vehicle safety systems.
+
+---
 
 ## Author
 
 **SRI DEVI BALAGAN**
 
 - GitHub: https://github.com/balagan1305
-- LinkedIn: https://linkedin.com/in/sri-devi-balagan
+- LinkedIn: https://linkedin.com/in/sri-devi-balagan-m-0662a22b4/
