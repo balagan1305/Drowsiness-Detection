@@ -7,3 +7,4 @@ sounddevice==0.5.6
 streamlit==1.68.0
 streamlit-webrtc==0.79.1
 av==19.0.2
+scikit-image==0.26.0

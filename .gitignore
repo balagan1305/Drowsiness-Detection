@@ -19,3 +19,7 @@ venv/
 # Temporary files
 *.log
 camera_test.jpg
+# Kaggle dataset metadata and downloaded data
+dataset-metadata.json
+data/ml/
+models/ml/*.pkl
