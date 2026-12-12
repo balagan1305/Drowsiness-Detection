@@ -8,13 +8,14 @@ from src.ear_calculation import EARCalculator
 from src.drowsiness_detection import DrowsinessDetector
 from src.yawn_detection import YawnDetector
 from src.alert_system import AlertSystem
-
+from src.head_pose import HeadPoseEstimator
 
 def main():
 
     camera = Camera()
     face_detector = FaceDetector()
     eye_tracker = EyeTracker()
+    head_pose_estimator = HeadPoseEstimator()
     ear_calculator = EARCalculator()
 
     drowsiness_detector = DrowsinessDetector(
@@ -89,7 +90,12 @@ def main():
                 )
 
                 result = drowsiness_detector.detect(average_ear)
-
+                # Estimate head pose
+                head_pose = head_pose_estimator.estimate(
+                    face_landmarks,
+                    width,
+                    height
+                )
                 # Extract mouth landmarks
                 mouth_points = eye_tracker.get_mouth_points(
                     face_landmarks,
@@ -156,7 +162,37 @@ def main():
                     (255, 255, 0),
                     2
                 )
+                # Display head orientation
+                if head_pose is not None:
+                    cv2.putText(
+                        frame,
+                        f"PITCH: {head_pose['pitch']:.1f}",
+                        (20, 370),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6,
+                        (255, 255, 0),
+                        2
+                    )
 
+                    cv2.putText(
+                        frame,
+                        f"YAW: {head_pose['yaw']:.1f}",
+                        (20, 400),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6,
+                        (255, 255, 0),
+                        2
+                    )
+
+                    cv2.putText(
+                        frame,
+                        f"ROLL: {head_pose['roll']:.1f}",
+                        (20, 430),
+                        cv2.FONT_HERSHEY_SIMPLEX,
+                        0.6,
+                        (255, 255, 0),
+                        2
+                    )
                 # Eye closure detection
                 if result["is_drowsy"]:
 
