@@ -1,0 +1,28 @@
+{
+    "test_duration_seconds": 60.01,
+    "total_frames": 1800,
+    "face_detected_frames": 1743,
+    "face_detection_percentage": 96.83,
+    "average_fps": 29.99,
+    "camera_capture_latency": {
+        "average_ms": 22.02,
+        "median_ms": 21.91,
+        "p95_ms": 23.76,
+        "minimum_ms": 10.16,
+        "maximum_ms": 72.19
+    },
+    "detection_pipeline_latency": {
+        "average_ms": 11.32,
+        "median_ms": 11.35,
+        "p95_ms": 11.97,
+        "minimum_ms": 7.53,
+        "maximum_ms": 22.89
+    },
+    "total_frame_cycle_latency": {
+        "average_ms": 33.34,
+        "median_ms": 33.31,
+        "p95_ms": 34.81,
+        "minimum_ms": 18.28,
+        "maximum_ms": 80.05
+    }
+}

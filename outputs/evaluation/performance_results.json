@@ -1,0 +1,12 @@
+{
+    "test_duration_seconds": 60.08,
+    "total_frames": 1800,
+    "face_detected_frames": 1800,
+    "face_detection_percentage": 100.0,
+    "average_fps": 29.96,
+    "average_latency_ms": 33.34,
+    "median_latency_ms": 33.29,
+    "p95_latency_ms": 35.1,
+    "minimum_latency_ms": 12.9,
+    "maximum_latency_ms": 86.33
+}
