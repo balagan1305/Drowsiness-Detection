@@ -49,6 +49,8 @@ class DriveGuardProcessor(VideoProcessorBase):
         self.ear = 0.0
         self.mar = 0.0
         self.yawn_count = 0
+        self.blink_count = 0
+        self.blink_frequency = 0
 
     def recv(self, frame):
         image = frame.to_ndarray(format="bgr24")
@@ -77,6 +79,8 @@ class DriveGuardProcessor(VideoProcessorBase):
             )
 
             result = self.drowsiness_detector.detect(self.ear)
+            self.blink_count = result["blink_count"]
+            self.blink_frequency = result["blink_frequency_per_minute"]
 
             mouth = self.eye_tracker.get_mouth_points(
                 landmarks, width, height
@@ -135,6 +139,16 @@ class DriveGuardProcessor(VideoProcessorBase):
             cv2.putText(
                 image, f"YAWNS: {self.yawn_count}",
                 (20, 170), cv2.FONT_HERSHEY_SIMPLEX,
+                0.6, (255, 255, 0), 2
+            )
+            cv2.putText(
+                image, f"TOTAL BLINKS: {self.blink_count}",
+                (20, 200), cv2.FONT_HERSHEY_SIMPLEX,
+                0.6, (255, 255, 0), 2
+            )
+            cv2.putText(
+                image, f"BLINKS / MIN: {self.blink_frequency}",
+                (20, 230), cv2.FONT_HERSHEY_SIMPLEX,
                 0.6, (255, 255, 0), 2
             )
 

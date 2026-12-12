@@ -229,11 +229,33 @@ def main():
 
             previous_frame_time = current_frame_time
 
+            # Display blink statistics
+            if face_landmarks is not None:
+                cv2.putText(
+                    frame,
+                    f"TOTAL BLINKS: {result['blink_count']}",
+                    (20, 270),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (255, 255, 0),
+                    2
+                )
+
+                cv2.putText(
+                    frame,
+                    f"BLINKS / MIN: {result['blink_frequency_per_minute']}",
+                    (20, 300),
+                    cv2.FONT_HERSHEY_SIMPLEX,
+                    0.7,
+                    (255, 255, 0),
+                    2
+                )
+
             # Display FPS
             cv2.putText(
                 frame,
                 f"FPS: {fps:.1f}",
-                (20, 270),
+                (20, 330),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.7,
                 (0, 255, 255),
